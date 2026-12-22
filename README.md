@@ -6,6 +6,29 @@ DevTrack is a TypeScript assessment engine for beginner-friendly exploration of 
 
 The project includes a terminal assessment runner and React/Vite dashboard source. The assessment engine itself is a TypeScript API, not an HTTP service.
 
+> **Two versions live here.** Sections 2–22 describe **V1**, the 20-question assessment. **V2**, a staged adaptive prototype in `src/v2/`, is described in [V2 adaptive prototype](#v2-adaptive-prototype). Current state of both: [`docs/STATUS.md`](./docs/STATUS.md).
+
+## V2 adaptive prototype
+
+V2 is a terminal-only, deterministic prototype that selects questions in five stages and reports career directions in descriptive groups. It is separate from V1, which it does not replace yet.
+
+**It is not ready for real students.** All 220 questions are unreviewed drafts and the method is provisional. The default student mode therefore offers no questions; use the development commands below.
+
+| PowerShell command | What it does |
+|---|---|
+| `npm.cmd run v2:demo` | Replays a complete session with synthetic answers. |
+| `npm.cmd run v2:assess -- --dev-demo` | Lets you answer the adaptive assessment yourself, using draft questions. |
+| `npm.cmd run v2:form -- --dev-demo` | Runs the older fixed-form assessment. |
+| `npm.cmd run v2:explain` | Summarizes the synthetic calculation scenarios. |
+| `npm.cmd run v2:simulate` | Runs the synthetic simulation. |
+| `npm.cmd run v2:compare` | Compares adaptive designs on synthetic data. |
+| `npm.cmd run v2:coverage` | Reports question-bank coverage. |
+| `npm.cmd run v2:master-bank` | Reports progress against the 320-slot bank. |
+| `npm.cmd run v2:quality-audit` | Prints the question quality audit. |
+| `npm.cmd run v2:review-sheets -- questions` | Prints expert review sheets (`questions` or `profiles`). |
+
+Start with the [demonstration guide](./docs/v2/V2_DEMONSTRATION_GUIDE.md) and the [working model](./docs/v2/V2_WORKING_MODEL.md).
+
 ## 2. Problem
 
 People starting out in technology may not know which career areas to explore. Many assessments assume technical experience or return recommendations without explaining their basis. DevTrack instead collects interest, reasoning, motivation, aspiration, and neutral prior-familiarity evidence.
@@ -94,14 +117,16 @@ terminal runner                     completed AssessmentReport
 React/Vite dashboard source
 ```
 
-See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for module details and data flow.
+See [`docs/v1/ARCHITECTURE.md`](./docs/v1/ARCHITECTURE.md) for module details and data flow.
 
 ## 10. Project structure
 
 ```text
 data/                         Assessment questions and scoring configuration
-docs/                         Architecture, algorithms, integration, and audit records
+docs/v1/, docs/v2/            Documentation for each version
+docs/archive/                 Dated audits, reports, and handovers
 scripts/explain-assessment.ts  Interactive terminal assessment and calculation trace
+src/v2/                       V2 adaptive prototype (separate from the V1 folders below)
 src/config/                   JSON loading and configuration validation
 src/engine/                   Assessment lifecycle, common analysis, adaptive selection
 src/reporting/                Explainable report generation
@@ -120,7 +145,8 @@ The project has no `public/` or `src/components/` directory; none is needed for 
 ## 11. Prerequisites
 
 - Windows PowerShell and VS Code.
-- Node.js and npm. The current workspace was previously exercised with Node.js 24.22.1; `package.json` does not declare an `engines` range.
+- Node.js 22.18+, 24, or 26+, as declared under `engines` in `package.json`.
+- npm, the only supported package manager. `package-lock.json` is the only lockfile.
 - Dependencies installed from the project root.
 
 ## 12. Installation
@@ -128,11 +154,11 @@ The project has no `public/` or `src/components/` directory; none is needed for 
 Run these commands from the project root in Windows PowerShell:
 
 ```powershell
-npm.cmd install
-npm.cmd run lint
+npm.cmd ci
+npm.cmd run check
 ```
 
-`npm.cmd install` installs the dependencies described by `package.json` and `package-lock.json`. `npm.cmd run lint` runs the TypeScript compiler without emitting files.
+`npm.cmd ci` installs exactly the versions in `package-lock.json`; use `npm.cmd install <package>` only to change a dependency. `npm.cmd run check` runs the linter, type check, tests, and build. CI runs the same checks on every pull request.
 
 ## 13. Run the terminal assessment
 
@@ -158,9 +184,9 @@ The repository contains a React/Vite dashboard entry point. The package script i
 npm.cmd run dev
 ```
 
-Vite is configured for port `3000`. A production bundle was generated successfully in the latest local validation, but the browser application has not been verified end to end. Vite reported that `node:crypto`, imported by the assessment engine, was externalized for browser compatibility. Treat the build as a bundling check, not proof that the dashboard runs correctly in a browser. Do not bypass Windows Application Control if it blocks a future run. See [`docs/VALIDATION_REPORT.md`](./docs/VALIDATION_REPORT.md) for the latest observed results.
+Vite is configured for port `3000`. The latest local browser test successfully loaded the React dashboard after replacing `node:crypto` session-ID generation with a Web Crypto-compatible helper. The complete 20-question browser workflow, ten-career results, restart flow, and calculation expanders were verified. Treat the production build as an additional bundling check, not a replacement for browser testing. Do not bypass Windows Application Control if it blocks a future run.
 
-The engine imports Node.js functionality and uses an in-memory store. The dashboard also reads internal engine diagnostics. Treat it as a local demonstration, not a ready-made browser-to-backend integration contract.
+The engine uses Web Crypto-compatible session-ID generation and an in-memory store. The dashboard also reads internal engine diagnostics. Treat it as a local demonstration, not a ready-made browser-to-backend integration contract.
 
 ## 15. Lint, tests, and build
 
@@ -168,14 +194,15 @@ Available package scripts:
 
 | PowerShell command | What it runs |
 |---|---|
-| `npm.cmd run lint` | `tsc --noEmit`; TypeScript check. |
-| `npm.cmd run typecheck` | Alias for the same TypeScript check. |
+| `npm.cmd run check` | Lint, type check, tests, and build, in that order. |
+| `npm.cmd run lint` | Biome linter; warnings fail. `lint:fix` applies safe fixes. |
+| `npm.cmd run typecheck` | `tsc --noEmit`; TypeScript check. |
 | `npm.cmd test` | Vitest test suite. |
 | `npm.cmd run build` | Vite production build. |
 | `npm.cmd run dev` | Vite development server. |
 | `npm.cmd run preview` | Vite preview server; normally used after a successful build. |
 
-In the latest local validation, lint, all 51 Vitest tests, and the production build passed. The build emitted a `node:crypto` browser-compatibility warning, and neither the Vite development server nor browser behavior was verified. See the validation report for exact results and limits.
+In the V1 release validation, the type check, all 51 Vitest tests at that time, and the production build passed. The Vite development server also started and the browser dashboard completed the 20-question workflow, restarted successfully, and returned ten career rows. No browser `node:crypto` error was observed. See the final verification report for exact results and limits.
 
 ## 16. How scoring works
 
@@ -193,7 +220,7 @@ The decision-tree module orders the common questions and summarizes evidence for
 
 All implemented scoring is deterministic rule-based TypeScript. The project does not use trained machine-learning models, clustering, or LLM-based scoring. Career names or metadata referring to AI, machine learning, or RIASEC do not mean those methods are used to calculate results.
 
-See [`docs/ALGORITHM_EXPLANATION.md`](./docs/ALGORITHM_EXPLANATION.md) and [`docs/ANNA_CALCULATION_WALKTHROUGH.md`](./docs/ANNA_CALCULATION_WALKTHROUGH.md).
+See [`docs/v1/ALGORITHM_EXPLANATION.md`](./docs/v1/ALGORITHM_EXPLANATION.md) and [`docs/v1/ANNA_CALCULATION_WALKTHROUGH.md`](./docs/v1/ANNA_CALCULATION_WALKTHROUGH.md).
 
 ## 18. Sample assessment workflow
 
@@ -206,7 +233,7 @@ Start a new session
   -> display all 10 ranked career results and evidence notes
 ```
 
-For typed engine calls and error handling, see [`docs/INTEGRATION_CONTRACT.md`](./docs/INTEGRATION_CONTRACT.md).
+For typed engine calls and error handling, see [`docs/v1/INTEGRATION_CONTRACT.md`](./docs/v1/INTEGRATION_CONTRACT.md).
 
 ## 19. Example output shape
 
@@ -221,21 +248,31 @@ Career results:
   ... ten results in descending compatibility order ...
 ```
 
-The terminal audit contains recorded output from actual scripted runs: [`docs/TERMINAL_ASSESSMENT_AUDIT.md`](./docs/TERMINAL_ASSESSMENT_AUDIT.md).
+The terminal audit contains recorded output from actual scripted runs: [`docs/archive/TERMINAL_ASSESSMENT_AUDIT.md`](./docs/archive/TERMINAL_ASSESSMENT_AUDIT.md).
+
+## Architecture slides
+
+Open the three-slide presentation in a browser from Windows PowerShell:
+
+```powershell
+Start-Process .\docs\architecture-slides\index.html
+```
+
+It requires no build step or package installation beyond the project files. Use Previous/Next, the arrow keys, `Home`, or `End` to navigate.
 
 ## 20. Limitations
 
 - The scores and weights are transparent engineering heuristics, not empirically calibrated career predictions or validated psychometric measurements.
 - The default session store is in-memory, single-process, and non-durable.
 - The engine API is TypeScript-only; there is no HTTP or REST service.
-- The Node-oriented engine and browser dashboard have not passed a successful production build and browser end-to-end verification in this environment.
+- The browser runtime now uses a Web Crypto-compatible session-ID helper, so browser startup and the 20-question workflow passed locally. Production deployment and browser compatibility across every supported browser are still not established.
 - The dashboard's calculation panels access internal engine details and are not a public frontend contract.
 - No trained ML model, clustering, or LLM scoring is implemented.
 - No root `LICENSE` file or project license declaration is present.
 
 ## 21. Current development status
 
-The assessment source, JSON configuration, tests, terminal runner, and dashboard source are present. The current terminal runner has a concise student report by default and an optional detailed trace. Lint, the test suite, and the local production build passed in the latest validation; browser behavior remains unverified. See [`docs/VALIDATION_REPORT.md`](./docs/VALIDATION_REPORT.md).
+The assessment source, JSON configuration, tests, terminal runner, and dashboard source are present. The terminal runner has a concise student report by default and an optional detailed trace. Lint, the test suite, the local production build, and a local 20-question browser run have passed. Production hosting and broad browser compatibility remain unverified.
 
 ## 22. Possible future improvements
 
@@ -248,20 +285,27 @@ The assessment source, JSON configuration, tests, terminal runner, and dashboard
 
 ## 23. Documentation
 
+- [Project status](./docs/STATUS.md)
 - [Documentation index](./docs/README.md)
-- [Architecture](./docs/ARCHITECTURE.md)
-- [Algorithm explanation](./docs/ALGORITHM_EXPLANATION.md)
-- [Question bank](./docs/QUESTION_BANK.md)
-- [Integration contract](./docs/INTEGRATION_CONTRACT.md)
-- [Terminal assessment audit](./docs/TERMINAL_ASSESSMENT_AUDIT.md)
-- [Anna demo guide](./docs/ANNA_DEMO_GUIDE.md)
-- [Calculation walkthrough](./docs/ANNA_CALCULATION_WALKTHROUGH.md)
-- [Final QA report](./docs/FINAL_QA_REPORT.md)
-- [Validation report](./docs/VALIDATION_REPORT.md)
-- [Question wording proposal](./docs/QUESTION_REDESIGN_PROPOSAL.md)
+- [Project file and module guide](./docs/v1/PROJECT_FILE_AND_MODULE_GUIDE.md)
+- [Frontend-backend integration guide](./docs/v1/INTEGRATION_GUIDE.md)
+- [Deployment guide](./docs/v1/DEPLOYMENT_GUIDE.md)
+- [Git and repository guide](./docs/GIT_AND_REPOSITORY_GUIDE.md)
+- [Architecture slides](./docs/architecture-slides/index.html)
+- [Final project audit and handover report](./docs/archive/PROJECT_AUDIT_AND_HANDOVER_REPORT.md)
+- [Architecture](./docs/v1/ARCHITECTURE.md)
+- [Algorithm explanation](./docs/v1/ALGORITHM_EXPLANATION.md)
+- [Question bank](./docs/v1/QUESTION_BANK.md)
+- [Integration contract](./docs/v1/INTEGRATION_CONTRACT.md)
+- [Terminal assessment audit](./docs/archive/TERMINAL_ASSESSMENT_AUDIT.md)
+- [Anna demo guide](./docs/v1/ANNA_DEMO_GUIDE.md)
+- [Calculation walkthrough](./docs/v1/ANNA_CALCULATION_WALKTHROUGH.md)
+- [Final QA report](./docs/archive/FINAL_QA_REPORT.md)
+- [Validation report](./docs/archive/VALIDATION_REPORT.md)
+- [Question wording proposal](./docs/archive/QUESTION_REDESIGN_PROPOSAL.md)
 - [Third-party licenses and research references](./docs/THIRD_PARTY_LICENSES.md)
-- [Project cleanup report](./docs/PROJECT_CLEANUP_REPORT.md)
-- [Final release report](./docs/FINAL_RELEASE_REPORT.md)
+- [Project cleanup report](./docs/archive/PROJECT_CLEANUP_REPORT.md)
+- [Final release report](./docs/archive/FINAL_RELEASE_REPORT.md)
 
 ## 24. Contributing
 
